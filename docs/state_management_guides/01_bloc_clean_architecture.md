@@ -1662,6 +1662,53 @@ flutter test test/features/number_trivia/data/repositories/number_trivia_reposit
 
 ✅ **Expected:** `+12: All tests passed!` — green? Go to the next step.
 
+### 🤔 Why does the test look like this? (Q&A)
+
+**Q1. Why do we write `when(() => mockLocalDataSource.cacheNumberTrivia(any())).thenAnswer((_) async {})` in `setUp`?**
+
+Think of a mock as a **fake employee who only knows what you tell them**. After every
+successful remote fetch, the repository says "local data source, save this." A mock that was
+never told how to answer returns `null` instead of a `Future<void>`, so the repository
+crashes and the test fails for a reason unrelated to what it checks.
+
+The line is the instruction: *"When asked to save anything, just say Done."*
+
+- **Why in `setUp`?** Every online test ends with a cache call, so you write it once.
+- **Why "by default"?** It is the normal case. A test that needs caching to fail can
+  override it with `thenThrow(...)`.
+
+**Q2. Why do we need `registerFallbackValue(...)` in `setUpAll`?**
+
+It exists for the `any()` in Q1. To record "any argument", mocktail needs a sample value of
+that type. It knows defaults for `int` and `String`, but not for **your own class**
+`NumberTriviaModel`, so it throws an error. `registerFallbackValue` hands it one sample
+object to use as a stand-in.
+
+- The sample is only a placeholder. It is never saved or asserted on, which is why the
+  values are obviously fake (`'fallback'`, `0`).
+- `setUpAll` runs **once** before all tests. The sample only needs registering once, so
+  `setUp` (which runs before every test) would be wasted work.
+
+**Q3. Why do we have a "should check if the device is online" test *and* `runTestsOnline`?**
+
+They do different jobs:
+
+| | "should check if the device is online" | `runTestsOnline` / `runTestsOffline` |
+|---|---|---|
+| What it is | A real test | A helper, not a test |
+| Purpose | Verifies the repository **asks** "am I connected?" (`verify(...isConnected).called(1)`) | Wraps tests in a group whose `setUp` already stubs the network answer |
+| Network stub | Set by hand inside the test, because the test is *about* the network check | Set once in the group's `setUp`, so each test in it can skip it |
+
+Use `runTestsOnline` / `runTestsOffline` for tests that only **assume** a network state
+(return remote data, cache the data, return `ServerFailure`, return the cached data, return
+`CacheFailure`). Use a plain test with its own stub for the test that checks the network
+check itself.
+
+> ⚠️ **Keep the helpers consistent.** Both take `void Function() body` and use the plural
+> name (`runTestsOnline` / `runTestsOffline`). Mixing `Function body` with
+> `void Function() body`, or `runTestOnline` with `runTestsOffline`, is an easy typo to
+> make and a confusing one to debug.
+
 ---
 
 ## Part D — Presentation: the Bloc
