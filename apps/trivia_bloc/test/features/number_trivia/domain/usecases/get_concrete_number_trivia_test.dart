@@ -26,7 +26,7 @@ void main() {
     when(() => mockRepository.getConcreteNumberTrivia(any()))
         .thenAnswer((_) async => const Right(tNumberTrivia));
     // act
-    final result = await usecase(const Params(number: tNumber));
+    final result = await usecase(const NumberTriviaParams(number: tNumber));
     // assert
     expect(result, const Right<Failure, NumberTrivia>(tNumberTrivia));
     verify(() => mockRepository.getConcreteNumberTrivia(tNumber)).called(1);
@@ -37,7 +37,7 @@ void main() {
     when(() => mockRepository.getConcreteNumberTrivia(any()))
         .thenAnswer((_) async => const Left(ServerFailure()));
 
-    final result = await usecase(const Params(number: tNumber));
+    final result = await usecase(const NumberTriviaParams(number: tNumber));
 
     expect(result, const Left<Failure, NumberTrivia>(ServerFailure()));
   });
