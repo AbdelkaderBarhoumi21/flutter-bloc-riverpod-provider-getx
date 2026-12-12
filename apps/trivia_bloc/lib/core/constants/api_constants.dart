@@ -3,7 +3,7 @@ class ApiConstants {
 
   static const String baseUrl = String.fromEnvironment(
     'TRIVIA_BASE_URL',
-    defaultValue: 'http=//numbersapi.com',
+    defaultValue: 'http://10.0.2.2:8083',
   );
 
   // By default, numbersapi.com answers with plain text, like 42 is the answer to life....
