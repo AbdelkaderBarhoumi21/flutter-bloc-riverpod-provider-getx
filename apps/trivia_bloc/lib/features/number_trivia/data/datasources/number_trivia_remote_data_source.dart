@@ -31,20 +31,23 @@ class NumberTriviaRemoteDataSourceImpl implements NumberTriviaRemoteDataSource {
       _getTriviaFromUrl(ApiConstants.randomTriviaUrl);
 
   Future<NumberTriviaModel> _getTriviaFromUrl(String url) async {
-    final http.Response response;
     try {
-      response = await client.get(
+      final response = await client.get(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
       );
-    } on http.ClientException {
+      if (response.statusCode != 200) {
+        throw ServerException();
+      }
+      return NumberTriviaModel.fromJson(
+        json.decode(response.body) as Map<String, dynamic>,
+      );
+    } on ServerException {
+      rethrow;
+    } catch (_) {
+      // Anything else (bad URL, no network, timeout, invalid JSON) is a
+      // server problem from the app's point of view.
       throw ServerException();
     }
-    if (response.statusCode != 200) {
-      throw ServerException();
-    }
-    return NumberTriviaModel.fromJson(
-      json.decode(response.body) as Map<String, dynamic>,
-    );
   }
 }
