@@ -5,5 +5,12 @@
     { "name": "Riverpod", "request": "launch", "type": "dart", "cwd": "apps/trivia_riverpod", "program": "lib/main.dart" },
     { "name": "GetX",     "request": "launch", "type": "dart", "cwd": "apps/trivia_getx",     "program": "lib/main.dart" },
     { "name": "Provider", "request": "launch", "type": "dart", "cwd": "apps/trivia_provider", "program": "lib/main.dart" }
+  ],
+  "compounds": [
+    {
+      "name": "All 4 apps",
+      "configurations": ["Bloc", "Riverpod", "GetX", "Provider"],
+      "stopAll": true
+    }
   ]
 }
