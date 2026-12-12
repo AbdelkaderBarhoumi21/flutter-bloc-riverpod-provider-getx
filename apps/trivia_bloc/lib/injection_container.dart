@@ -12,7 +12,7 @@ import 'package:trivia_bloc/features/number_trivia/domain/usecases/get_concrete_
 import 'package:trivia_bloc/features/number_trivia/domain/usecases/get_random_number_trivia.dart';
 import 'package:trivia_bloc/features/number_trivia/presentation/bloc/number_trivia_bloc.dart';
 
-/// sl = service locatooc
+/// sl = service locator
 final sl = GetIt.instance;
 Future<void> init() async {
   // Blc
