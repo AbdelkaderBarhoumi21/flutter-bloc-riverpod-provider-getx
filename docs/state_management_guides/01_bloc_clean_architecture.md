@@ -2544,7 +2544,7 @@ Future<void> init() async {
     ),
   );
 
-  // Data sources
+D
   sl.registerLazySingleton<NumberTriviaRemoteDataSource>(
     () => NumberTriviaRemoteDataSourceImpl(client: sl()),
   );
