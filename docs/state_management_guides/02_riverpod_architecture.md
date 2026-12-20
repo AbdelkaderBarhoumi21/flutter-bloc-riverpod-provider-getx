@@ -569,11 +569,7 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// SharedPreferences needs `await` to load, so main() loads it and
-/// overrides this provider with the real instance.
-final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
-  throw UnimplementedError('sharedPreferencesProvider must be overridden');
-});
+fi
 
 final networkInfoProvider = Provider<NetworkInfo>((ref) {
   return NetworkInfo(InternetConnection());
