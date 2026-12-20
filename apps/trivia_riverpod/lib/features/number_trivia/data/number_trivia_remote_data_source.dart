@@ -1,13 +1,18 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:trivia_riverpod/core/providers/core_providers.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../../core/exceptions/app_exception.dart';
 import '../domain/number_trivia.dart';
 
-// TODO(riverpod): write `numberTriviaRemoteDataSourceProvider` here by hand
-// (docs/state_management_guides/02_riverpod_architecture.md, Step 8).
+final numberTriviaRemoteDataSourceProvider =
+    Provider<NumberTriviaRemoteDataSource>((ref) {
+      final client = ref.watch(httpClientProvider);
+      return NumberTriviaRemoteDataSource(client: client);
+    });
 
 class NumberTriviaRemoteDataSource {
   const NumberTriviaRemoteDataSource({required this.client});

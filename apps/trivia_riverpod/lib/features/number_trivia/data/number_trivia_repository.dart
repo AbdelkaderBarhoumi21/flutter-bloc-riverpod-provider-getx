@@ -1,11 +1,24 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:trivia_riverpod/core/providers/core_providers.dart';
+
 import '../../../core/network/network_info.dart';
 import '../domain/number_trivia.dart';
 import 'number_trivia_local_data_source.dart';
 import 'number_trivia_remote_data_source.dart';
 
-// TODO(riverpod): write `numberTriviaRepositoryProvider` here by hand
-// (docs/state_management_guides/02_riverpod_architecture.md, Step 10).
 
+
+
+final numberTriviaRepoistoryProvider = Provider<NumberTriviaRepository>((ref) {
+  final remoteDataSource = ref.watch(numberTriviaRemoteDataSourceProvider);
+  final localDataSource = ref.watch(numberTriviaLocalDataSourceProvider);
+  final networkInfo = ref.watch(netWorkInfoProvider);
+  return NumberTriviaRepository(
+    remoteDataSource: remoteDataSource,
+    localDataSource: localDataSource,
+    networkInfo: networkInfo,
+  );
+});
 /// Online: fetch from the API and cache the result.
 /// Offline: return the last cached trivia.
 ///

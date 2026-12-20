@@ -1,14 +1,19 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trivia_riverpod/core/providers/core_providers.dart';
 
 import '../../../core/exceptions/app_exception.dart';
 import '../domain/number_trivia.dart';
 
 const cachedNumberTriviaKey = 'CACHED_NUMBER_TRIVIA';
 
-// TODO(riverpod): write `numberTriviaLocalDataSourceProvider` here by hand
-// (docs/state_management_guides/02_riverpod_architecture.md, Step 9).
+final numberTriviaLocalDataSourceProvider =
+    Provider<NumberTriviaLocalDataSource>((ref) {
+      final sharedPreferences = ref.watch(sharedPreferencesProvider);
+      return NumberTriviaLocalDataSource(sharedPreferences: sharedPreferences);
+    });
 
 class NumberTriviaLocalDataSource {
   const NumberTriviaLocalDataSource({required this.sharedPreferences});
