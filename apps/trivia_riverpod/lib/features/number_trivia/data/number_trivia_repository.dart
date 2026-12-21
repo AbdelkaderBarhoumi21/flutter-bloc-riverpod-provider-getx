@@ -6,9 +6,6 @@ import '../domain/number_trivia.dart';
 import 'number_trivia_local_data_source.dart';
 import 'number_trivia_remote_data_source.dart';
 
-
-
-
 final numberTriviaRepoistoryProvider = Provider<NumberTriviaRepository>((ref) {
   final remoteDataSource = ref.watch(numberTriviaRemoteDataSourceProvider);
   final localDataSource = ref.watch(numberTriviaLocalDataSourceProvider);
@@ -19,6 +16,7 @@ final numberTriviaRepoistoryProvider = Provider<NumberTriviaRepository>((ref) {
     networkInfo: networkInfo,
   );
 });
+
 /// Online: fetch from the API and cache the result.
 /// Offline: return the last cached trivia.
 ///
