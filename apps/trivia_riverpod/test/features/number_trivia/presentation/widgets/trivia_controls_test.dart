@@ -22,7 +22,7 @@ class FakeNumberTriviaNotifier extends NumberTriviaNotifier {
 
 void main() {
   late FakeNumberTriviaNotifier fakeNotifier;
-  Future<void> pumpControlls(WidgetTester tester) {
+  Future<void> pumpControls(WidgetTester tester) {
     fakeNotifier = FakeNumberTriviaNotifier();
     return tester.pumpWidget(
       ProviderScope(
@@ -43,4 +43,50 @@ void main() {
       ),
     );
   }
+
+  testWidgets('should call getTriviaForConcreteNumber when Search is tapped', (
+    tester,
+  ) async {
+    await pumpControls(tester);
+
+    await tester.enterText(find.byType(TextField), '42');
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+
+    expect(fakeNotifier.calls, ['getConcreteNumberTrivia(42)']);
+  });
+
+  testWidgets('should clear the text field after Search', (tester) async {
+    await pumpControls(tester);
+
+    await tester.enterText(find.byType(TextField), '42');
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+
+    final textField = tester.widget<TextField>(find.byType(TextField));
+    expect(textField.controller!.text, isEmpty);
+  });
+
+  testWidgets('should call getTriviaForConcreteNumber when keyboard submits', (
+    tester,
+  ) async {
+    await pumpControls(tester);
+
+    await tester.enterText(find.byType(TextField), '7');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+
+    expect(fakeNotifier.calls, ['concrete:7']);
+  });
+
+  testWidgets('should call getTriviaForRandomNumber when random is tapped', (
+    tester,
+  ) async {
+    await pumpControls(tester);
+
+    await tester.tap(find.text('Get random trivia'));
+    await tester.pump();
+
+    expect(fakeNotifier.calls, ['getTriviaForRandomNumber()']);
+  });
 }
