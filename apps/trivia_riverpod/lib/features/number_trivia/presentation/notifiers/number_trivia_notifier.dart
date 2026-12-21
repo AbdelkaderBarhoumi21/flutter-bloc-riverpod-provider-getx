@@ -19,10 +19,7 @@ final numberTriviaNotifierProvider =
 /// - `AsyncError(e)`     -> show `errorMessageFor(e)`
 class NumberTriviaNotifier extends AsyncNotifier<NumberTrivia?> {
   @override
-  FutureOr<NumberTrivia?> build() {
-    // TODO: implement build
-    throw UnimplementedError();
-  }
+  FutureOr<NumberTrivia?> build() => null;
 
   Future<void> getConcreteNumberTrivia(String input) async {
     final int number;

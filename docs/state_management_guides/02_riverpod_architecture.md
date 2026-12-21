@@ -1406,7 +1406,155 @@ class NumberTriviaController extends AsyncNotifier<NumberTrivia?> {
 ```
 
 📄 **Create the test:** `trivia_riverpod/test/features/number_trivia/presentation/number_trivia_controller_test.dart`
+Testing a notifier means: give it a fake repository, press its button (call a method), and check the list of states it went through.
 
+## The 3 steps with a small example
+
+```dart
+test('getRandomTrivia: loading, then data', () async {
+  // 1. Build a container and swap in the fake repository
+  final container = ProviderContainer.test(
+    overrides: [numberTriviaRepositoryProvider.overrideWithValue(mockRepository)],
+  );
+
+  // 2. Record every state the notifier goes through
+  final states = <AsyncValue<NumberTrivia?>>[];
+  container.listen(
+    numberTriviaControllerProvider,
+    (previous, next) => states.add(next),
+  );
+
+  // 3. Call the method, then check the recorded list
+  await container.read(numberTriviaControllerProvider.notifier).getRandomTrivia();
+
+  expect(states, [isA<AsyncLoading>(), isA<AsyncData>()]);
+});
+```
+
+## Step 1: `ProviderContainer.test` with the repository overridden
+
+A `ProviderContainer` is a Riverpod "app" with no screen, which is all a unit test needs. `.test` also cleans itself up when the test ends.
+
+The override puts a **mock repository** in place of the real one, so the test never touches the network or storage. You script the mock like in the Bloc tests:
+
+```dart
+when(() => mockRepository.getRandomNumberTrivia()).thenAnswer((_) async => tTrivia);
+```
+
+## Step 2: `container.listen(...)`: record every state, in order
+
+You can't just look at the final state, because the interesting part is the **sequence**. `listen` calls your function every time the state changes, and you add each new state to a list.
+
+It does a second job too. The provider is `autoDispose`, which means it's destroyed as soon as nobody listens. Without a listener, the notifier could be thrown away in the middle of the test. `listen` counts as a listener, so it stays alive.
+
+|Without `listen`|With `listen`|
+|---|---|
+|Can't see the states in between|You get the full list|
+|`autoDispose` may kill it mid-test|It stays alive|
+
+## Step 3: call the method, then check the list with matchers
+
+```dart
+await container.read(numberTriviaControllerProvider.notifier).getRandomTrivia();
+```
+
+This is the "act". It runs the method, which sets `AsyncLoading`, waits for the repository, then sets `AsyncData` or `AsyncError`. Each change lands in your `states` list.
+
+Then you check the list:
+
+```dart
+expect(states, [isA<AsyncLoading>(), isA<AsyncData>()]);
+```
+
+## Why `isA<AsyncLoading>()` and not an exact value
+
+A **matcher** like `isA<...>()` checks the **type** only: "the first state is some `AsyncLoading`".
+
+You can't compare an error state to an exact value, because `AsyncError` holds your exception **and a stack trace**. The stack trace is different every time, so `==` would never match. Checking the type avoids that:
+
+```dart
+expect(states, [isA<AsyncLoading>(), isA<AsyncError>()]);
+```
+
+To check the details, look inside after the type check:
+
+```dart
+expect(states.last.value, tTrivia);                      // data case
+expect(states.last.error, isA<ServerException>());       // error case
+```
+
+## Mapping to Bloc tests
+
+|Bloc test|Notifier test|
+|---|---|
+|`build: buildBloc`|`ProviderContainer.test(overrides: ...)`|
+|`act: bloc.add(Event)`|`container.read(...notifier).method()`|
+|`expect: [Loading, Loaded]`|`expect(states, [isA<AsyncLoading>(), isA<AsyncData>()])`|
+
+**Remember it this way:** build a fake world, record what happens, press the button, then check the recording.
+
+No, `fireImmediately: true` doesn't record loading. It records the **starting state**, the one that exists before your test calls any method.
+
+## What `fireImmediately` does
+
+By default, `listen` calls your function only when the state **changes** later. With `fireImmediately: true`, it also calls it **once right now** with the current state:
+
+```dart
+container.listen(
+  numberTriviaNotifierProvider,
+  (previous, next) => states.add(next),
+  fireImmediately: true,        // "tell me the current state first"
+);
+```
+
+So the first item in `states` is the state from `build()`, and everything after it comes from your method calls:
+
+```text
+ listen starts   → states = [ AsyncData(null) ]            ← the starting state (fireImmediately)
+ you call method → states = [ AsyncData(null),
+                              AsyncLoading(),               ← from your method
+                              AsyncData(trivia) ]           ← from your method
+```
+
+Without `fireImmediately`, the list would start empty, and you'd see only `[AsyncLoading, AsyncData]`.
+
+## Why it's in `setUp`
+
+`setUp` runs before every test, so each test gets a fresh container, a fresh list, and a listener already attached. Inside the tests, you only call the method and check `states`. The listener also keeps the `autoDispose` provider alive for the whole test.
+
+## What your tests then expect
+
+Because the starting state is recorded, your list includes it first:
+
+```dart
+expect(states, [
+  isA<AsyncData>(),      // 1. the starting state (fireImmediately)
+  isA<AsyncLoading>(),   // 2. method started
+  isA<AsyncData>(),      // 3. method finished
+]);
+```
+
+## What the starting state is
+
+That depends on your `build()`. The doc comment on your notifier says the start should be `AsyncData(null)` ("Start searching!"). Your `build()` currently has the generated placeholder:
+
+```dart
+FutureOr<NumberTrivia?> build() {
+  // TODO: implement build
+  throw UnimplementedError();      // ❌ this will throw as soon as the provider is read
+}
+```
+
+So at the moment `listen(..., fireImmediately: true)` would hit that `UnimplementedError` in `setUp`. When you implement it, return `null`:
+
+```dart
+@override
+FutureOr<NumberTrivia?> build() => null;      // starting state: AsyncData(null)
+```
+
+I haven't changed anything. Also, your `numberTriviaRepoistoryProvider` has a typo ("Repoistory"). It's consistent so far, but it'll be easy to mistype later.
+
+**Remember it this way:** `fireImmediately` takes a photo of the starting state before anything happens, and the rest of the list is the movie.
 How to test a notifier:
 
 1. Build a `ProviderContainer.test` and override the **repository** with a mock.
