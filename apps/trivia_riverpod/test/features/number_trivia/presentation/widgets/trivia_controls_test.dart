@@ -76,7 +76,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
 
-    expect(fakeNotifier.calls, ['concrete:7']);
+    expect(fakeNotifier.calls, ['getConcreteNumberTrivia(7)']);
   });
 
   testWidgets('should call getTriviaForRandomNumber when random is tapped', (
