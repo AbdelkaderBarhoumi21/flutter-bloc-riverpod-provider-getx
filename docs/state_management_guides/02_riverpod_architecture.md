@@ -1981,6 +1981,97 @@ class _TriviaControlsState extends ConsumerState<TriviaControls> {
 calls. This tests the widget alone. The `Consumer` that watches the provider stands in for
 the screen.
 
+The test is about **`TriviaControls`**, not about the real controller. The fake lets the test ask one question: when I tap a button, does the widget call the right method?
+
+## What the widget does
+
+`TriviaControls` has one job: turn taps into method calls on the controller.
+
+```text
+ tap "Search"  ──▶  TriviaControls  ──▶  controller.getTriviaForConcreteNumber('42')
+```
+
+The widget's job ends at that call. Everything after it (the repository, the API, the cache, loading and error states) belongs to other tests that already cover it.
+
+## What goes wrong with the real controller
+
+If the test used the real controller, tapping "Search" would run all of this:
+
+```text
+ real controller ──▶ repository ──▶ http call + SharedPreferences
+```
+
+That makes the widget test slow and breakable. It needs a fake repository, and it can fail because of bugs in code you're not testing. A widget test should fail only when the **widget** is wrong.
+
+## What the fake does
+
+```dart
+class FakeNumberTriviaController extends NumberTriviaController {
+  final calls = <String>[];                       // a notebook
+
+  @override
+  FutureOr<NumberTrivia?> build() => null;        // starting state: nothing
+
+  @override
+  Future<void> getTriviaForConcreteNumber(String input) async {
+    calls.add('concrete:$input');                 // just write it down
+  }
+
+  @override
+  Future<void> getTriviaForRandomNumber() async {
+    calls.add('random');
+  }
+}
+```
+
+It's a stand-in employee who doesn't do the work. They only **write down** what they were asked to do. The test then reads the notebook:
+
+```dart
+expect(fakeController.calls, ['concrete:42']);    // it was asked once, with '42'
+```
+
+That's the whole check: "the widget called the right method, with the right text."
+
+## How the fake gets into the app
+
+```dart
+ProviderScope(
+  overrides: [
+    numberTriviaControllerProvider.overrideWith(() => fakeController),
+  ],
+  child: ...
+)
+```
+
+`overrideWith` says "when anyone asks for this provider, build the fake instead." The widget code doesn't change, because it asks for the same provider as in the real app.
+
+## Why a fake class and not a `Mock`
+
+In the Bloc test you used `class MockX extends Mock`. Here the fake **extends the real class** and overrides its methods, because a Notifier must be built by Riverpod and needs a working `build()`. A plain `Mock` would return `null` for `build()` and crash. A small subclass that records calls is simpler.
+
+## Why there's a `Consumer` with `ref.watch` in the test
+
+```dart
+body: Consumer(
+  builder: (context, ref, child) {
+    ref.watch(numberTriviaControllerProvider);   // keep it alive
+    return child!;
+  },
+  child: const TriviaControls(),
+),
+```
+
+The provider is `autoDispose`, so Riverpod destroys it when nobody is watching. `TriviaControls` only **reads** it when a button is tapped, so without a watcher the controller could be thrown away. The `Consumer` plays the part of `NumberTriviaScreen`, which watches the provider in the real app.
+
+## What each test proves
+
+| Test            | Proves                                                 |
+| --------------- | ------------------------------------------------------ |
+| Search tapped   | The text typed is sent to `getTriviaForConcreteNumber` |
+| Field cleared   | The field empties after Search                         |
+| Keyboard submit | Pressing "done" does the same as Search                |
+| Random tapped   | The random button calls `getTriviaForRandomNumber`     |
+
 ```dart
 import 'dart:async';
 
