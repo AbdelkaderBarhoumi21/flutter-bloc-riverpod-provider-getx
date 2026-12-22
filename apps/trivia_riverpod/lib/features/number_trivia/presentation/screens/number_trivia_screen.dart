@@ -22,7 +22,7 @@ class NumberTriviaScreen extends ConsumerWidget {
                 error: (error, stackTrae) =>
                     MessageDisplay(message: errorMessageFor(error)),
                 data: (trivia) => trivia == null
-                    ? const MessageDisplay(message: "Start searching")
+                    ? const MessageDisplay(message: 'Start searching!')
                     : TriviaDisplay(numberTrivia: trivia),
               ),
               const SizedBox(height: 20),
